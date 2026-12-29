@@ -1,4 +1,4 @@
-import { protect } from "@clerk/nextjs";
+import { __experimental_protectComponent as protectComponent } from "@clerk/nextjs";
 import React, { PropsWithChildren } from "react";
 
 import { Toaster } from "sonner";
@@ -48,34 +48,35 @@ const APIKeysPage = () => {
 /**
  * Fetch both in fallback and in component
  */
-const APIKeysTable = protect({
-  assurance: {
-    level: "L2.secondFactor",
-    maxAge: "A1.10min",
-  },
-  fallback: async (props: PropsWithChildren) => {
+const APIKeysTable = protectComponent({
+  fallback: "redirectToSignIn",
+})
+  .with({
+    reverification: "strict",
+    fallback: async (props: PropsWithChildren) => {
+      const { children } = props;
+      const keys = await fetchApiKeys({ hideSufix: true });
+
+      return (
+        <>
+          <APIKeysTableShell apiKeys={keys} />
+
+          {/* TODO: I think this is useful, but can also be a footgun, maybe rename to `unsafe_children` ? */}
+          {children}
+        </>
+      );
+    },
+  })
+  .component(async (props: PropsWithChildren) => {
     const { children } = props;
-    const keys = await fetchApiKeys({ hideSufix: true });
+    const keys = await fetchApiKeys({ hideSufix: false });
 
     return (
       <>
         <APIKeysTableShell apiKeys={keys} />
-
-        {/* TODO: I think this is useful, but can also be a footgun, maybe rename to `unsafe_children` ? */}
         {children}
       </>
     );
-  },
-}).component(async (props: PropsWithChildren) => {
-  const { children } = props;
-  const keys = await fetchApiKeys({ hideSufix: false });
-
-  return (
-    <>
-      <APIKeysTableShell apiKeys={keys} />
-      {children}
-    </>
-  );
-});
+  });
 
 export default APIKeysPage;

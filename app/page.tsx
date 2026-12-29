@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 
 export default function Home() {
@@ -8,6 +9,8 @@ export default function Home() {
         <Button>
           <Link href="/patients/rsc">Go to patients (RSC)</Link>
         </Button>
+
+        <SignIn routing="hash"/>
 
         <Button>
           <Link href="/patients/rcc">Go to patients (Client-only)</Link>

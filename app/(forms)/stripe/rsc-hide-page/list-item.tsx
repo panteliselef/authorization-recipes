@@ -1,6 +1,6 @@
 "use client";
 
-import { useAssurance } from "@clerk/nextjs";
+import { __experimental_useReverification as useReverification } from "@clerk/nextjs";
 import { startTransition, useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { APIKey } from "@/lib/db/stripe";
@@ -15,9 +15,9 @@ function isValidValue(v: any): v is APIKey {
 }
 
 const APIKEYTableEntry = ({ apiKey }: { apiKey: APIKey }) => {
-  const { detect } = useAssurance();
+  const { handleReverification } = useReverification();
   const [state, fetch] = useActionState(async (prevState: APIKey) => {
-    const run = detect(readApiKey);
+    const run = handleReverification(readApiKey);
 
     const res = await run(prevState);
 

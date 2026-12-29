@@ -2,7 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { ReloadIcon } from "@radix-ui/react-icons";
-import { protect, useAssurance } from "@clerk/nextjs";
+import {
+  __experimental_protectComponent as protectComponent,
+  __experimental_useReverification as useReverification,
+} from "@clerk/nextjs";
 import {
   Tooltip,
   TooltipContent,
@@ -27,39 +30,41 @@ function DisabledButtonWithFeedback() {
   );
 }
 
-export const DeletePatientButton = protect({
-  permission: "org:patients:delete",
-  fallback: DisabledButtonWithFeedback,
-}).component(({ name }: { name: string }) => {
-  const { detect } = useAssurance();
-  const { mutate } = useSWRConfig();
-  const { trigger, isMutating } = useSWRMutation(
-    `/api/patients/${name}`,
-    (key) =>
-      detect(() =>
-        fetch(key, {
-          method: "DELETE",
-        })
-      ),
-    {
-      onSuccess() {
-        mutate("/api/patients");
-      },
-    }
-  );
+export const DeletePatientButton = protectComponent()
+  .with({
+    permission: "org:patients:delete",
+    fallback: DisabledButtonWithFeedback,
+  })
+  .component(({ name }: { name: string }) => {
+    const { handleReverification } = useReverification();
+    const { mutate } = useSWRConfig();
+    const { trigger, isMutating } = useSWRMutation(
+      `/api/patients/${name}`,
+      (key) =>
+        handleReverification(() =>
+          fetch(key, {
+            method: "DELETE",
+          })
+        ),
+      {
+        onSuccess() {
+          mutate("/api/patients");
+        },
+      }
+    );
 
-  return (
-    <Button
-      className="bg-red-700"
-      disabled={isMutating}
-      onClick={async () => {
-        await trigger();
-      }}
-    >
-      <LoadingChildren pending={isMutating} />
-    </Button>
-  );
-});
+    return (
+      <Button
+        className="bg-red-700"
+        disabled={isMutating}
+        onClick={async () => {
+          await trigger();
+        }}
+      >
+        <LoadingChildren pending={isMutating} />
+      </Button>
+    );
+  });
 
 function LoadingChildren({ pending }: { pending: boolean }) {
   if (pending) {

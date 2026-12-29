@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { deletePatientAction } from "./actions";
 import { startTransition, useActionState } from "react";
 import { ReloadIcon } from "@radix-ui/react-icons";
-import { protect, useAssurance } from "@clerk/nextjs";
+import { useReverification } from "@clerk/nextjs";
 import {
   Tooltip,
   TooltipContent,
@@ -27,32 +27,76 @@ function DisabledButtonWithFeedback() {
   );
 }
 
-export const DeletePatientButton = protect({
-  permission: "org:patients:delete",
-  fallback: DisabledButtonWithFeedback,
-}).component(({ name }: { name: string }) => {
-  const { detect } = useAssurance();
+export const DeletePatientButton = ({ name }: { name: string }) => {
+  // const hasPermission = (await auth()).has({permission: 'org:patients:delete'})
+  // const [deletePatient] = useReverification(deletePatientAction, {
+  //   throwOnCancel: true,
+  // });
 
-  const [, trigger, isPending] = useActionState(detect(deletePatientAction), {
-    sucess: true,
+  const [deletePatient] = useReverification(deletePatientAction, {
+    onCancel() {
+      console.log("user cancelled");
+    },
+    // throwOnCancel: true,
   });
+
+  //   const deletePatient: (name: string) => Promise<{
+  //     clerk_error: {
+  //         type: "forbidden";
+  //         reason: "reverification-mismatch";
+  //         metadata: {
+  //             reverification: "strict" | undefined;
+  //         };
+  //     };
+  // } | {
+  //     success: boolean;
+  // }>
+
+  // const [state, trigger, isPending] = useActionState(
+  //   async (...args: Parameters<typeof deletePatient>) => {
+  //     const a = await deletePatient(...args);
+
+  //     if (!a) {
+  //       return args[0];
+  //     }
+
+  //     return a;
+  //   },
+  //   {
+  //     success: true,
+  //   }
+  // );
+
+  // const [, trigger, isPending] = useActionState(deletePatient, {
+  //   success: true,
+  // });
 
   return (
     <Button
       className="bg-red-700"
-      disabled={isPending}
-      onClick={() => {
-        startTransition(async () => {
-          await trigger(name);
-        });
+      // disabled={isPending}
+      // formAction={}
+      onClick={async () => {
+        // const fetcher = handleReverification(deletePatientAction);
+        // await fetcher();
+        // startTransition(() => {
+        //   trigger(name);
+        // });
+        const a = await deletePatient(name);
+        try {
+
+          console.log("--result", a);
+        } catch {
+          console.log("something failed");
+        }
       }}
     >
-      <LoadingChildren pending={isPending} />
+      <LoadingChildren />
     </Button>
   );
-});
+};
 
-function LoadingChildren({ pending }: { pending: boolean }) {
+function LoadingChildren({ pending }: { pending?: boolean }) {
   if (pending) {
     return (
       <>
